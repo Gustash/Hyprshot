@@ -201,7 +201,9 @@ function grab_region() {
 
 function grab_window() {
     local monitors=`hyprctl -j monitors`
-    local clients=`hyprctl -j clients | jq -r '[.[] | select(.workspace.id | contains('$(echo $monitors | jq -r 'map(.activeWorkspace.id) | join(",")')'))]'`
+    # One name per monitor: the open special workspace if any, else the normal active one
+    local visible_workspace_names=`echo "$monitors" | jq -r 'map(if .specialWorkspace.name != "" then .specialWorkspace.name else .activeWorkspace.name end | @json) | join(",")'`
+    local clients=`hyprctl -j clients | jq -r '[.[] | select(.workspace.name | IN('"$visible_workspace_names"'))]'`
     Print "Monitors: %s\n" "$monitors"
     Print "Clients: %s\n" "$clients"
     # Generate boxes for each visible window and send that to slurp
